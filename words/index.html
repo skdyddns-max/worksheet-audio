@@ -1,0 +1,47 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>낱말 듣기</title>
+<style>
+body{font-family:-apple-system,"Apple SD Gothic Neo","Pretendard",sans-serif;background:#F6FBF8;color:#1F2A24;margin:0;padding:22px 16px 40px}
+.card{background:#fff;border:1.5px solid #CFE6D8;border-radius:16px;padding:16px 18px;max-width:520px;margin:0 auto 14px}
+h1{font-size:20px;margin:0 0 6px;color:#1F4D3A}p{margin:0;font-size:15px;line-height:1.6;color:#44524B}
+.w{font-size:34px;font-weight:800;letter-spacing:.06em;margin:0 0 10px}
+.row{display:flex;gap:10px}
+button{flex:1;font:inherit;font-size:18px;font-weight:700;padding:14px 8px;border-radius:14px;border:2px solid #1F7A5C;background:#1F7A5C;color:#fff}
+button.slow{background:#fff;color:#1F4D3A}
+button.on{background:#E0A800;border-color:#E0A800;color:#fff}
+button:disabled{opacity:.5}
+.brand{text-align:center;color:#6B7A72;font-size:12px;margin-top:18px}.err{color:#B4432F;margin-top:6px}
+</style></head><body>
+<div class="card"><h1>🔊 낱말 듣기</h1><p>낱말마다 단추를 누르면 바른 소리를 들려줘요. <b>아주 천천히</b>를 누르면 소리를 길게 늘여 들려줘요.</p>
+<p style="margin-top:8px">아이에게 따라 말하라고 재촉하지 말고, 바른 소리를 여러 번 들려주세요.</p><p class="err" id="e"></p></div>
+<div id="list"></div>
+<div class="brand">용디쌤 · TalkBloom</div>
+<script>
+const s=new URLSearchParams(location.search).get('s')||'';
+const E=document.getElementById('e');
+const esc=t=>String(t||'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const MAX=40, WAIT=5000;
+let cur=null, curBtn=null;
+function play(b){
+  if(cur){cur.pause(); if(curBtn)curBtn.classList.remove('on'); if(curBtn===b){cur=null;curBtn=null;return;}}
+  let k=0; const src='../clips/'+b.dataset.c+'.mp3';
+  const a=new Audio(src); cur=a; curBtn=b; b.classList.add('on');
+  a.onended=()=>{b.classList.remove('on'); if(cur===a){cur=null;curBtn=null;}};
+  // 방금 만든 소리는 공개 사이트 반영까지 1분쯤 걸린다 → 5초마다 다시 부른다
+  a.onerror=()=>{ if(cur!==a) return; if(k++>=MAX){b.classList.remove('on');E.textContent='소리를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.';return;}
+    E.textContent='소리를 준비하고 있어요… 잠시만 기다려 주세요'; setTimeout(()=>{ if(cur===a){a.src=src+'?t='+Date.now(); a.play().catch(()=>{});} },WAIT); };
+  a.onplaying=()=>{E.textContent='';};
+  a.play().catch(()=>{});
+}
+const get=n=>fetch('../sheets/'+s+'.json'+(n?('?t='+Date.now()):'')).then(r=>{if(!r.ok)throw 0;return r.json();}).then(d=>{
+  E.textContent='';
+  document.getElementById('list').innerHTML=(d.items||[]).map(c=>`<div class="card"><div class="w">${esc(c.w)}</div><div class="row">
+    <button data-c="${esc(c.clip)}">🔊 듣기</button><button class="slow" data-c="${esc(c.slow)}">🐢 아주 천천히</button></div></div>`).join('');
+  document.querySelectorAll('button[data-c]').forEach(b=>b.onclick=()=>play(b));
+}).catch(()=>{
+  if(n>=MAX){E.textContent='목록을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요.';return;}
+  E.textContent='낱말 목록을 준비하고 있어요… 잠시만 기다려 주세요 ('+((n+1)*5)+'초)';
+  setTimeout(()=>get(n+1),WAIT);
+});
+if(!/^[\w\-]{3,40}$/.test(s)){E.textContent='잘못된 주소예요.';}else get(0);
+</script></body></html>
