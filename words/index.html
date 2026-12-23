@@ -20,7 +20,7 @@ button:disabled{opacity:.5}
 const s=new URLSearchParams(location.search).get('s')||'';
 const E=document.getElementById('e');
 const esc=t=>String(t||'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
-const MAX=40, WAIT=5000;
+const MAX=60, WAIT=5000;
 let cur=null, curBtn=null;
 function play(b){
   if(cur){cur.pause(); if(curBtn)curBtn.classList.remove('on'); if(curBtn===b){cur=null;curBtn=null;return;}}
